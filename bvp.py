@@ -36,10 +36,38 @@ def FDMd2dx2(L, BCleft, BCright, N=100):
     if type(BCleft) is Dirichlet:
         BCcorr[0] = BCleft.value / (dx**2)
 
-    A = 1/(dx**2) * sp.sparse.diags([upper_diag, main_diag, lower_diag], [-1, 0, 1])
+    A = 1/(dx**2) * sp.sparse.diags([lower_diag, main_diag, upper_diag], [-1, 0, 1])
     A = A.tocsr()
 
     return (dx, grid, A, BCcorr)
+
+def FDMddx(L, BCleft, BCright, N=100):
+
+    upper_diag = 1 * np.ones((N-1,))
+    main_diag = np.zeros((N,))
+    lower_diag = -1 * np.ones((N-1,))
+
+    BCcorr = np.zeros((N,))
+
+    if type(BCright) is Neumann:
+        dx = L/(N)
+        lower_diag[-1] = 0
+        BCcorr[N-1] = BCright.value
+        grid = np.linspace(dx, L, N)
+    else:
+        dx = L/(N+1)
+        BCcorr[N-1] = BCright.value / (2*dx)
+        grid = np.linspace(dx, L-dx, N)
+
+    if type(BCleft) is Dirichlet:
+        BCcorr[0] = - BCleft.value / (2 * dx) 
+
+    A = 1/(2*dx) * sp.sparse.diags([lower_diag, main_diag, upper_diag], [-1, 0, 1])
+    A = A.tocsr()
+
+    return (dx, grid, A, BCcorr)
+
+
 
 def FDMSTurmLiouville(L, BCleft, BCright, q, N=100):
     upper_diag = 1 * np.ones((N-1,))
@@ -58,11 +86,7 @@ def FDMSTurmLiouville(L, BCleft, BCright, q, N=100):
     main_diag -= dx**2 * q(grid)
 
 
-    T = 1/(dx**2) * sp.sparse.diags([upper_diag, main_diag, lower_diag], [-1, 0, 1])
+    T = 1/(dx**2) * sp.sparse.diags([lower_diag, main_diag, upper_diag], [-1, 0, 1])
     T = T.tocsr()
 
     return (dx, grid, T)
-
-
-
-

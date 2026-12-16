@@ -3,10 +3,12 @@ import scipy as sp
 import scipy.linalg
 import matplotlib.pyplot as plt
 from collections.abc import Callable
+from bvp import *
 from helper import *
+from dataclasses import dataclass
 
 class IVP:
-    def __init__(self, t0 : int, T : int, y0 : np.ndarray):
+    def __init__(self, t0 : float, T : float, y0 : np.ndarray):
         self.t0 = t0
         self.T = T
         self.y0 = y0
@@ -24,13 +26,39 @@ class LTE(IVP):
     def __init__(self, t0, T, y0, A):
         super().__init__(t0, T, y0)
         self.A = A
-        self.label = f"LTE: $A = {array_to_latex(self.A)}$, $y_0 = {array_to_latex(self.y0)}$" 
+        self.label = f"Semi discretized diffusion LTE"
+        #self.label = f"LTE: $A = {array_to_latex(self.A)}$, $y_0 = {array_to_latex(self.y0)}$" 
 
     def f(self, t, y):
         return self.A @ y
 
     def exact(self, t):
         return sp.linalg.expm(t * self.A)@self.y0
+
+
+@dataclass
+class Diffusion(IVP):
+    t0 : float
+    T : float
+    ivc : Callable
+
+
+@dataclass
+class Convection(IVP):
+    a : float
+    d : float
+    t0 : float
+    T : float
+    ivc : Callable
+    BCleft : BC
+    BCright : BC
+
+@dataclass
+class Advection(IVP):
+    a : float
+    t0 : float
+    T : float
+    ivc : Callable
 
 
 class SquareIVP(IVP):
@@ -73,7 +101,4 @@ class VanDerPol(IVP):
         y1p = y[1]
         y2p = self.mu * (1 - y[0]**2) * y[1] - y[0]
         return np.array([y1p, y2p])
-
-
-
    

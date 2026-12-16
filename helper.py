@@ -7,6 +7,7 @@ def array_to_latex(arr, format_spec=".2f"):
   - arr: numpy.ndarray (1D or 2D)
   - format_spec: string format specifier for numbers (default: '.2f')
   """
+  print(arr)
   arr = np.asarray(arr)
 
   if arr.ndim == 1:

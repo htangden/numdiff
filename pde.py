@@ -85,6 +85,17 @@ class BurgerSolver(Solver):
         self.U = np.zeros((self.N+1, self.M))
         self.U[:,0] = burger.ivc(np.linspace(0, 1, N+1))
 
+        upper_corner = np.array([1])
+        upper_diag = 1 * np.ones((self.N,))
+        main_diag = -2 * np.ones((self.N+1,))
+        lower_diag = 1 * np.ones((self.N,))
+        lower_corner = np.array([1])
+        Tdx = 1/(self.dx**2) * sp.sparse.diags([lower_corner, lower_diag, main_diag, upper_diag, upper_corner], [-self.N, -1, 0, 1, self.N])
+        Tdx = Tdx.tocsr()
+        self.LHS = (sp.sparse.eye(self.N+1) - self.d * self.dt / 2 * Tdx)
+        self.RHS = (sp.sparse.eye(self.N+1) + self.d * self.dt / 2 * Tdx)
+
+
 
     def solve(self):
         for i in range(self.M-1):
@@ -99,18 +110,6 @@ class BurgerSolver(Solver):
         return U - self.dt * (U * Ux) + self.dt**2 * (2*U*np.square(Ux) + np.square(U)*Uxx)/2
 
     def LWstep(self, U : np.ndarray):
-        RHS = self.LW(U) + self.d * self.dt / 2 *
-        upper_diag = 1 * np.ones((self.N-1,))
-        main_diag = -2 * np.ones((self.N,))
-        lower_diag = 1 * np.ones((self.N-1,))
-        Tdx = 1/(self.dx**2) * sp.sparse.diags([lower_diag, main_diag, upper_diag], [-1, 0, 1])
-        Tdx[0,-1] = 1
-        Tdx[-1,0] = 1
-        Tdx = Tdx.tocsr()
-
-        LWU = self.LW(U)
-        RHS = (sp.sparse.eye(self.N) + self.d * self.dt / 2 * Tdx) @ self.LW(U)
-        LHS = (sp.sparse.eye(self.N) - self.d * self.dt / 2 * Tdx)
-        return sp.sparse.linalg.inv(LHS) @ RHS
+        return sp.sparse.linalg.spsolve(self.LHS, self.RHS * self.LW(U))
 
 

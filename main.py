@@ -138,11 +138,40 @@ def plot_advection_amplitude():
         plt.plot(t, U_RMS, label=f"CFL: {a * N/M}")
     plt.title("Amplitude over time for Different CFL solving Advection w/ Lax-Wendroff")
     plt.legend()
+
+def plot_burgers():
+    d = 0.01
+    t0 = 0
+    T = 1
+    g = lambda x: 10*np.pow(np.sin(2*np.pi * x), 100)
+    #g = lambda x: 10*np.exp(-100*(x-0.5)**2)
+
+    N = 250
+    M = 1500
+
+    burger = Burger(d, t0, T, g)
+    solver = BurgerSolver(burger, N, M)
+
+    U = solver.solve()
+    
+    tt = np.linspace(0, T, M)
+    xx = np.linspace(0, 1, N+1)
+    [TT, XX] = np.meshgrid(tt, xx)
+
+    fig = plt.figure()
+    dt = 1/(M)
+    dx = 1/(N)
+    fig.suptitle(r"Burgers Periodic BC : " + r"$d=$" + f"{d}" + r"$u(x, 0) = 10 \cdot \sin(2 \pi x)^{100}$")
+    ax = fig.add_subplot(projection='3d')
+    ax.view_init(70, 170, 0)
+    ax.plot_surface(TT, XX, U, cmap=plt.colormaps['viridis'], rcount=1000, ccount=1000)
+
  
 if __name__ == "__main__":
     #plot_convection()
     #plot_advection()
     #plot_advection_norm()
     #plot_advection_amplitude()
+    plot_burgers()
     plt.show()
     #plt.savefig("./figures/project3/testing.png")

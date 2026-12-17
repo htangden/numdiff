@@ -60,6 +60,12 @@ class Advection(IVP):
     T : float
     ivc : Callable
 
+@dataclass
+class Burger(IVP):
+    d : float
+    t0 : float
+    T : float
+    ivc : Callable
 
 class SquareIVP(IVP):
     def __init__(self, t0, T, y0):

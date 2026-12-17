@@ -70,3 +70,47 @@ class LaxWendroff(Solver):
         second_term = ( 1 - self.a**2 * self.mu**2 ) * U 
         third_term = self.a * self.mu / 2 * ( 1 - self.a * self.mu ) * np.roll(U, -1) 
         return first_term + second_term - third_term
+
+class BurgerSolver(Solver):
+    def __init__(self, burger : Burger, N, M):
+        self.L = burger.T - burger.t0
+        self.d = burger.d
+
+        self.N = N
+        self.M = M
+        self.dx = 1/N
+        self.dt = 1/(M-1)
+        self.mu = self.dt/self.dx
+
+        self.U = np.zeros((self.N+1, self.M))
+        self.U[:,0] = burger.ivc(np.linspace(0, 1, N+1))
+
+
+    def solve(self):
+        for i in range(self.M-1):
+            self.U[:,i+1] = self.LWstep(self.U[:,i])
+        return self.U
+
+    def LW(self, U : np.ndarray):
+        nextU = np.roll(U, -1)
+        pastU = np.roll(U, 1)
+        Ux = (nextU - pastU) / (2 * self.dx)
+        Uxx = (nextU - 2*U + pastU) / (self.dx**2)
+        return U - self.dt * (U * Ux) + self.dt**2 * (2*U*np.square(Ux) + np.square(U)*Uxx)/2
+
+    def LWstep(self, U : np.ndarray):
+        RHS = self.LW(U) + self.d * self.dt / 2 *
+        upper_diag = 1 * np.ones((self.N-1,))
+        main_diag = -2 * np.ones((self.N,))
+        lower_diag = 1 * np.ones((self.N-1,))
+        Tdx = 1/(self.dx**2) * sp.sparse.diags([lower_diag, main_diag, upper_diag], [-1, 0, 1])
+        Tdx[0,-1] = 1
+        Tdx[-1,0] = 1
+        Tdx = Tdx.tocsr()
+
+        LWU = self.LW(U)
+        RHS = (sp.sparse.eye(self.N) + self.d * self.dt / 2 * Tdx) @ self.LW(U)
+        LHS = (sp.sparse.eye(self.N) - self.d * self.dt / 2 * Tdx)
+        return sp.sparse.linalg.inv(LHS) @ RHS
+
+

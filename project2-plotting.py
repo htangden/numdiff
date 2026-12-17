@@ -9,8 +9,6 @@ from helper import *
 from bvp import *
 
 
-def RMS(v, dx):
-    return np.sqrt(dx * np.sum(v**2))
 
 def plot_error_loglog(f, L, left, right, y):
     plt.figure()
